@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Changed
+- Editor: always opens in lossless trim mode instead of restoring the previous mode, and resets Share mode back to lossless
+  when switching to another clip.
+
 ## [1.3.1] - 2026-11-28
 
 ### Changed

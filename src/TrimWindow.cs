@@ -164,10 +164,10 @@ namespace DeviceGuard
             F<ItemsControl>("Steps").ItemsSource = steps;
             Directory.CreateDirectory(tempDir);
 
-            // mode and share target — as last time
-            modeLossless.IsChecked = cfg.TrimMode != "precise" && cfg.TrimMode != "share";
-            modePrecise.IsChecked = cfg.TrimMode == "precise";
-            modeShare.IsChecked = cfg.TrimMode == "share";
+            // mode always starts on lossless; share target is remembered as last time
+            modeLossless.IsChecked = true;
+            modePrecise.IsChecked = false;
+            modeShare.IsChecked = false;
             tgtDiscord.IsChecked = cfg.TrimTarget != "nitro" && cfg.TrimTarget != "telegram" && cfg.TrimTarget != "custom" && cfg.TrimTarget != "gif";
             tgtCustom.IsChecked = cfg.TrimTarget == "custom";
             tgtGif.IsChecked = cfg.TrimTarget == "gif";

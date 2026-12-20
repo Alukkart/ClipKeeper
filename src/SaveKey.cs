@@ -95,12 +95,14 @@ namespace DeviceGuard
             return k.Length > 1 ? k.Substring(0, 1) + k.Substring(1).ToLowerInvariant() : k;
         }
 
-        // the "ReplayBuffer=" value of a profile's basic.ini: JSON with "\n" written as two characters
+        // a hotkey value from a profile's basic.ini: JSON with "\n" written as two characters
+        // OBS 33+: OBSBasic.SaveReplayBuffer={"bindings":[...]}, OBS <= 32: ReplayBuffer={"ReplayBuffer.Save":[...]}
         public static List<Combo> Parse(string iniValue)
         {
             var list = new List<Combo>();
             var d = Json.Obj(Json.Parse(iniValue.Replace("\\n", "\n")));
-            foreach (var o in Json.GetArr(d, "ReplayBuffer.Save"))
+            var arr = d != null && d.ContainsKey("bindings") ? Json.GetArr(d, "bindings") : Json.GetArr(d, "ReplayBuffer.Save");
+            foreach (var o in arr)
             {
                 var b = Json.Obj(o);
                 string key = Json.GetStr(b, "key");
@@ -115,6 +117,15 @@ namespace DeviceGuard
             return list;
         }
 
+        // read the save key from a profile's basic.ini lines: OBS 33+ wins over the stale OBS <= 32 entry
+        public static List<Combo> ReadIni(string[] lines)
+        {
+            string v = ObsFix.Get(lines, "Hotkeys", "OBSBasic.SaveReplayBuffer");
+            if (v != null) return Parse(v);
+            v = ObsFix.Get(lines, "Hotkeys", "ReplayBuffer");
+            return v == null ? new List<Combo>() : Parse(v);
+        }
+
         // the bindings of the profile with this name (OBS knows the current one); empty — none or not found
         public static List<Combo> Read(string profile)
         {
@@ -126,8 +137,7 @@ namespace DeviceGuard
                 {
                     var lines = File.ReadAllLines(ini, Encoding.UTF8);
                     if (!lines.Any(l => l.Trim() == "Name=" + profile)) continue;
-                    var rb = lines.FirstOrDefault(l => l.StartsWith("ReplayBuffer="));
-                    return rb == null ? new List<Combo>() : Parse(rb.Substring("ReplayBuffer=".Length));
+                    return ReadIni(lines);
                 }
             }
             catch (Exception ex) { Log.Write("OBS save key: " + ex.Message); }

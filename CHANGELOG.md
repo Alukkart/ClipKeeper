@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - Editor: always opens in lossless trim mode instead of restoring the previous mode, and resets Share mode back to lossless
   when switching to another clip.
 
+### Fixed
+- Instant clip confirmation and OBS setup now read and write the OBS 33 save-replay hotkey (`OBSBasic.SaveReplayBuffer`),
+  while keeping compatibility with OBS 32 and older.
+
 ## [1.3.1] - 2026-11-28
 
 ### Changed

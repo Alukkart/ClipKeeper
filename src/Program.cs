@@ -953,11 +953,17 @@ namespace DeviceGuard
                 }).ToList();
                 TrimWindow tw = null;
                 string first = null, second = null;
-                run("editor: builds for a clip", () => { tw = new TrimWindow(null, fresh(), paths[0], 3); layout((System.Windows.FrameworkElement)tw.W.Content); first = tw.NavText; });
+                var shareCfg = fresh();
+                shareCfg.TrimMode = "share";
+                run("editor: builds for a clip", () => { tw = new TrimWindow(null, shareCfg, paths[0], 3); layout((System.Windows.FrameworkElement)tw.W.Content); first = tw.NavText; });
                 if (tw != null)
                 {
+                    check(tw.Mode == TrimMode.Lossless, "editor: defaults to lossless even when cfg.TrimMode=share");
+                    tw.ShowShare();
+                    check(tw.Mode == TrimMode.Share, "editor: ShowShare switches to share");
                     run("editor: another clip comes into the same window", () => { tw.Open(paths[1], null); Preview.Pump(); second = tw.NavText; });
                     check(first == "1 / 3 c.mp4" && second == "2 / 3 b.mp4", "editor: the folder is the list, newest first (" + first + " → " + second + ")");
+                    check(tw.Mode == TrimMode.Lossless, "editor: switching clip resets share back to lossless");
                     tw.W.Close();
                 }
             }

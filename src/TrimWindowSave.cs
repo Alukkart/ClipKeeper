@@ -21,7 +21,7 @@ namespace DeviceGuard
     partial class TrimWindow
     {
         // ── modes, folder, estimate ──
-        TrimMode Mode { get { return modePrecise.IsChecked == true ? TrimMode.Precise : modeShare.IsChecked == true ? TrimMode.Share : TrimMode.Lossless; } }
+        internal TrimMode Mode { get { return modePrecise.IsChecked == true ? TrimMode.Precise : modeShare.IsChecked == true ? TrimMode.Share : TrimMode.Lossless; } }
         ShareTarget Target
         {
             get

@@ -45,10 +45,9 @@ namespace DeviceGuard
             {
                 var ini = File.ReadAllLines(s.ProfileIni, Encoding.UTF8);
                 s.RbOn = Get(ini, OutSection(ini), "RecRB") == "true";
-                string hk = Get(ini, "Hotkeys", "ReplayBuffer");
                 try
                 {
-                    var keys = hk == null ? new List<SaveKey.Combo>() : SaveKey.Parse(hk);
+                    var keys = SaveKey.ReadIni(ini);
                     s.Key = keys.Count > 0 ? keys[0].ToString() : null;
                 }
                 catch (Exception ex) { Log.Write("OBS save key in " + s.ProfileIni + ": " + ex.Message); }
@@ -169,7 +168,9 @@ namespace DeviceGuard
                 if (shift) bind["shift"] = true;
                 if (alt) bind["alt"] = true;
                 d["ReplayBuffer.Save"] = new List<object> { bind };
-                return Write(file, Set(ini, "Hotkeys", "ReplayBuffer", Json.Write(d, false).Replace("\n", "")));
+                ini = Set(ini, "Hotkeys", "ReplayBuffer", Json.Write(d, false).Replace("\n", ""));
+                ini = Set(ini, "Hotkeys", "OBSBasic.SaveReplayBuffer", Json.Write(Json.D("bindings", new List<object> { bind }), false).Replace("\n", ""));
+                return Write(file, ini);
             });
         }
 
@@ -272,8 +273,15 @@ namespace DeviceGuard
             var simple = Set(new[] { "[Output]", "Mode=Simple", "", "[SimpleOutput]", "FilePath=D:\\Sources", "", "[Video]" }, "SimpleOutput", "RecRB", "true");
             check(Get(simple, "SimpleOutput", "RecRB") == "true" && Array.IndexOf(simple, "RecRB=true") == 5, "OBS check: a missing key goes at the end of its section");
             var hk = Set(new[] { "[General]" }, "Hotkeys", "ReplayBuffer", "{\"ReplayBuffer.Save\":[{\"key\":\"OBS_KEY_F8\",\"control\":true}]}");
-            var keys = SaveKey.Parse(Get(hk, "Hotkeys", "ReplayBuffer"));
+            var keys = SaveKey.ReadIni(hk);
             check(keys.Count == 1 && keys[0].Ctrl && keys[0].Vk == 0x77, "OBS check: a new section with the save key that SaveKey reads back");
+            var hk33 = Set(hk, "Hotkeys", "OBSBasic.SaveReplayBuffer", "{\"bindings\":[{\"key\":\"OBS_KEY_F21\"}]}");
+            var keys33 = SaveKey.ReadIni(hk33);
+            check(keys33.Count == 1 && !keys33[0].Ctrl && keys33[0].Vk == 0x84 && keys33[0].ToString() == "F21",
+                  "OBS check: OBS 33 OBSBasic.SaveReplayBuffer takes precedence over stale ReplayBuffer");
+            var hkCleared = Set(hk, "Hotkeys", "OBSBasic.SaveReplayBuffer", "{\"bindings\":[]}");
+            check(SaveKey.ReadIni(hkCleared).Count == 0,
+                  "OBS check: cleared OBSBasic.SaveReplayBuffer does not fall back to stale ReplayBuffer");
             check(ObsKeyName(0x77) == "OBS_KEY_F8" && ObsKeyName('K') == "OBS_KEY_K" && ObsKeyName(0x6B) == "OBS_KEY_NUMPLUS" && ObsKeyName(0xFF) == null,
                   "OBS check: Windows keys get their OBS names");
         }

@@ -695,6 +695,9 @@ namespace DeviceGuard
                                    "        {\\n            \"key\": \"OBS_KEY_MOUSE4\"\\n        },\\n        {\\n            \"key\": \"OBS_KEY_HENKAN\"\\n        }\\n    ]\\n}");
             check(sk.Count == 2 && sk[0].Vk == 0x78 && sk[0].Ctrl && !sk[0].Shift && sk[0].ToString() == "Ctrl+F9" && sk[1].Vk == 0x05,
                   "OBS save key: Ctrl+F9 and mouse 4 read from basic.ini, an unknown key skipped (" + string.Join(", ", sk.Select(c => c.ToString())) + ")");
+            var sk33 = SaveKey.Parse("{\"bindings\":[{\"key\":\"OBS_KEY_F21\"},{\"alt\":true,\"key\":\"OBS_KEY_F10\"}]}");
+            check(sk33.Count == 2 && sk33[0].Vk == 0x84 && sk33[0].ToString() == "F21" && sk33[1].Alt && sk33[1].Vk == 0x79,
+                  "OBS save key: OBS 33 bindings format (" + string.Join(", ", sk33.Select(c => c.ToString())) + ")");
             check(SaveKey.Vk("OBS_KEY_A") == 0x41 && SaveKey.Vk("OBS_KEY_NUM5") == 0x65 && SaveKey.Vk("OBS_KEY_F13") == 0x7C && SaveKey.Vk("nonsense") == null,
                   "OBS save key: key names → Windows keys");
 
@@ -953,11 +956,17 @@ namespace DeviceGuard
                 }).ToList();
                 TrimWindow tw = null;
                 string first = null, second = null;
-                run("editor: builds for a clip", () => { tw = new TrimWindow(null, fresh(), paths[0], 3); layout((System.Windows.FrameworkElement)tw.W.Content); first = tw.NavText; });
+                var shareCfg = fresh();
+                shareCfg.TrimMode = "share";
+                run("editor: builds for a clip", () => { tw = new TrimWindow(null, shareCfg, paths[0], 3); layout((System.Windows.FrameworkElement)tw.W.Content); first = tw.NavText; });
                 if (tw != null)
                 {
+                    check(tw.Mode == TrimMode.Lossless, "editor: defaults to lossless even when cfg.TrimMode=share");
+                    tw.ShowShare();
+                    check(tw.Mode == TrimMode.Share, "editor: ShowShare switches to share");
                     run("editor: another clip comes into the same window", () => { tw.Open(paths[1], null); Preview.Pump(); second = tw.NavText; });
                     check(first == "1 / 3 c.mp4" && second == "2 / 3 b.mp4", "editor: the folder is the list, newest first (" + first + " → " + second + ")");
+                    check(tw.Mode == TrimMode.Lossless, "editor: switching clip resets share back to lossless");
                     tw.W.Close();
                 }
             }

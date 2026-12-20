@@ -267,7 +267,14 @@ namespace DeviceGuard
             F<TextBlock>("FileText").Text = Path.GetFileName(source);
             playerMsg.Text = L.T("Loading…", "Загружаю…");
             playerMsg.Visibility = Visibility.Visible;
-            UpdateFolder();
+            if (Mode == TrimMode.Share)
+            {
+                modeLossless.IsChecked = true;
+                modePrecise.IsChecked = false;
+                modeShare.IsChecked = false;
+                UpdateMode();
+            }
+            else UpdateFolder();
             UpdateClipNav();
             Log.Write("editor: " + path);
             Load();

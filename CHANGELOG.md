@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-20
+
+### Changed
+- Editor: always opens in lossless trim mode instead of restoring the previous mode, and resets Share mode back to lossless
+  when switching to another clip.
+
+### Fixed
+- Instant clip confirmation and OBS setup now read and write the OBS 33 save-replay hotkey (`OBSBasic.SaveReplayBuffer`),
+  while keeping compatibility with OBS 32 and older.
+
 ## [1.3.1] - 2026-11-28
 
 ### Changed
@@ -156,7 +166,8 @@ The first public release.
 - Statistics by month and game, and a month recap to share as a picture.
 - First-run setup, starting together with OBS, updates from GitHub releases, English and Russian interface.
 
-[Unreleased]: https://github.com/Alukkart/ClipKeeper/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/Alukkart/ClipKeeper/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/Alukkart/ClipKeeper/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/Alukkart/ClipKeeper/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Alukkart/ClipKeeper/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Alukkart/ClipKeeper/compare/v1.1.1...v1.2.0

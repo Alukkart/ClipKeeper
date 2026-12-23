@@ -224,6 +224,7 @@ namespace DeviceGuard
         // cleanup of old source clips (Cleanup): off by default
         public bool CleanupAuto, CleanupKeepTrimmed = true;
         public bool ObsStartScript;                             // "Start ClipKeeper together with OBS" (ObsScript), off by default
+        public bool ObsAdmin;                                   // "Run OBS as administrator" (ObsAdmin): Scheduled Task at logon + elevated launch
         public int CleanupDays = 30;
         public string CleanupLastRun = "";                      // "yyyy-MM-dd HH:mm" — the automatic run waits a day after it
 
@@ -311,6 +312,7 @@ namespace DeviceGuard
                 s.HotkeyCard = Json.GetStr(d, "HotkeyCard") ?? "";
                 s.CleanupAuto = Json.GetBool(d, "CleanupAuto", s.CleanupAuto);
                 s.ObsStartScript = Json.GetBool(d, "ObsStartScript", s.ObsStartScript);
+                s.ObsAdmin = Json.GetBool(d, "ObsAdmin", s.ObsAdmin);
                 s.CleanupKeepTrimmed = Json.GetBool(d, "CleanupKeepTrimmed", s.CleanupKeepTrimmed);
                 s.CleanupDays = Math.Max(7, Json.GetInt(d, "CleanupDays", s.CleanupDays));
                 s.CleanupLastRun = Json.GetStr(d, "CleanupLastRun") ?? "";
@@ -348,7 +350,7 @@ namespace DeviceGuard
                 "SortImported", SortImported, "SortTemplate", SortTemplate, "SortFallback", SortFallback, "SortNames", SortNames,
                 "UpdateCheck", UpdateCheck, "UpdateFailed", UpdateFailed, "ClipSound", ClipSound, "ClipInstant", ClipInstant, "ClipSoundVolume", ClipSoundVolume, "ClipSoundFile", ClipSoundFile,
                 "HotkeyTrim", HotkeyTrim, "HotkeyFav", HotkeyFav, "HotkeyCopy", HotkeyCopy, "HotkeyCard", HotkeyCard,
-                "CleanupAuto", CleanupAuto, "ObsStartScript", ObsStartScript, "CleanupKeepTrimmed", CleanupKeepTrimmed, "CleanupDays", CleanupDays, "CleanupLastRun", CleanupLastRun,
+                "CleanupAuto", CleanupAuto, "ObsStartScript", ObsStartScript, "ObsAdmin", ObsAdmin, "CleanupKeepTrimmed", CleanupKeepTrimmed, "CleanupDays", CleanupDays, "CleanupLastRun", CleanupLastRun,
                 "SetupDone", SetupDone));
             IsNew = false;
         }

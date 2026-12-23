@@ -552,6 +552,11 @@ namespace DeviceGuard
             return File.Exists(def) ? def : null;
         }
 
+        public string ObsArgs()
+        {
+            return (Cfg.UseReplayBuffer ? "--startreplaybuffer " : "") + "--disable-shutdown-check" + (Cfg.ObsMinimized ? " --minimize-to-tray" : "");
+        }
+
         void LaunchObs(string why)
         {
             string exe = ObsExe();
@@ -565,17 +570,24 @@ namespace DeviceGuard
             ObsFix.ApplyPending();         // what the first-run check fixed while OBS was open (WebSocket, replay buffer, save key)
             // no "OBS crashed, start in safe mode?" question: the crash marks for OBS 32+, --disable-shutdown-check for older ones
             if (!ObsScript.ObsRunning() && ObsFix.ClearCrashMarks(ObsFix.SentinelDir) > 0) Log.Write("OBS crash mark cleared before the start");
-            string args = (Cfg.UseReplayBuffer ? "--startreplaybuffer " : "") + "--disable-shutdown-check" + (Cfg.ObsMinimized ? " --minimize-to-tray" : "");
+            string args = ObsArgs();
             try
             {
-                System.Diagnostics.Process.Start(new ProcessStartInfo(exe, args)
+                var psi = new ProcessStartInfo(exe, args)
                 {
                     WorkingDirectory = Path.GetDirectoryName(exe),
                     UseShellExecute = true,
-                });
+                };
+                if (Cfg.ObsAdmin && !ObsAdmin.IsSelfElevated()) psi.Verb = "runas";
+                System.Diagnostics.Process.Start(psi);
                 lastLaunch = DateTime.Now;
                 launches.Add(lastLaunch);
                 Ev(L.T("starting OBS (", "запускаю OBS (") + why + ")");
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                if (ex.NativeErrorCode == 1223) Ev(L.T("⚠ OBS launch cancelled at the administrator prompt", "⚠ запуск OBS отменён в окне запроса прав администратора"));
+                else Ev(L.T("⚠ could not start OBS: ", "⚠ не удалось запустить OBS: ") + ex.Message);
             }
             catch (Exception ex) { Ev(L.T("⚠ could not start OBS: ", "⚠ не удалось запустить OBS: ") + ex.Message); }
         }
@@ -586,6 +598,20 @@ namespace DeviceGuard
             plannedExit = true;
             lostUnexpected = false;
             StopReplayBufferForExit();
+            if (ObsAdmin.IsObsElevated() == true && !ObsAdmin.IsSelfElevated())
+            {
+                Ev(why != null ? L.T("restarting OBS: ", "перезапускаю OBS: ") + why : L.T("restarting OBS from the button", "перезапуск OBS по кнопке"));
+                if (obs != null) { obs.Dispose(); obs = null; }
+                string exe = ObsExe();
+                string err;
+                if (ObsAdmin.TryRestartElevated(exe, ObsArgs(), out err))
+                {
+                    lastLaunch = DateTime.Now;
+                    launches.Add(lastLaunch);
+                }
+                else Ev(L.T("⚠ could not restart OBS: ", "⚠ не удалось перезапустить OBS: ") + err);
+                return;
+            }
             using (var p = FindObs())
             {
                 if (p != null)

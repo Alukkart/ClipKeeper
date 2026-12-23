@@ -56,11 +56,14 @@ namespace DeviceGuard
                                 : L.T("the video encoder can't keep up", "не успевает кодировщик видео");
         }
 
-        public static string Advice(Loss l)
+        public static string Advice(Loss l, bool obsAdmin = false)
         {
             return l.RenderSide
-                ? L.T("Capping the game FPS 5–10 below usual helps, or running OBS as administrator — then Windows gives it GPU priority",
-                      "Помогает ограничить FPS в игре на 5–10 ниже обычного или запускать OBS от имени администратора — тогда Windows даёт ему приоритет на видеокарте")
+                ? (obsAdmin
+                    ? L.T("Capping the game FPS 5–10 below usual helps free up the GPU for OBS",
+                          "Помогает ограничить FPS в игре на 5–10 ниже обычного, чтобы освободить видеокарту для OBS")
+                    : L.T("Capping the game FPS 5–10 below usual helps, or running OBS as administrator — then Windows gives it GPU priority",
+                          "Помогает ограничить FPS в игре на 5–10 ниже обычного или запускать OBS от имени администратора — тогда Windows даёт ему приоритет на видеокарте"))
                 : L.T("Lower the encoder preset in OBS output settings (e.g. P7 → P5) or turn off multipass",
                       "Понизь пресет кодировщика в настройках вывода OBS (например, P7 → P5) или выключи многопроходный режим");
         }
@@ -136,7 +139,7 @@ namespace DeviceGuard
                 perfNoteText = L.T("OBS is dropping frames: " + FrameStats.PctText(minute.Pct) + " per minute (" + minute.Lost + ") — " +
                                    FrameStats.Cause(minute) + ". Clips will stutter. ",
                                    "OBS теряет кадры: " + FrameStats.PctText(minute.Pct) + " за минуту (" + minute.Lost + " шт.) — " +
-                                   FrameStats.Cause(minute) + ". Клипы будут дёргаться. ") + FrameStats.Advice(minute);
+                                   FrameStats.Cause(minute) + ". Клипы будут дёргаться. ") + FrameStats.Advice(minute, ObsAdmin.IsObsElevated() == true);
             }
             if (now < perfBadUntil && perfNoteText != null) notesCur["perf"] = perfNoteText;
 

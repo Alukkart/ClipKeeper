@@ -661,6 +661,7 @@ namespace DeviceGuard
             exeButtons.Children.Add(autoExe);
             Add(Row("\uE7FC", L.T("Where OBS is installed", "Где установлен OBS"), obsExe, exeButtons), "obs64.exe path путь", true, RowObsProgram);
             BuildObsScriptRow();
+            BuildObsAdminRow();
             if (cfg.GuardEnabled)
             {
                 Add(Row("\uE777", L.T("Restart OBS if it crashes", "Перезапускать OBS, если он упал"),
@@ -768,6 +769,123 @@ namespace DeviceGuard
             obsScriptStatus.Visibility = text != null ? Visibility.Visible : Visibility.Collapsed;
             obsScriptStatus.Foreground = color != null ? Wpf.Br(color.Value, 255) : Wpf.Res<Brush>("Sub");
             obsScriptRestart.Visibility = restart ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // ── "Run OBS as administrator" (ObsAdmin): scheduled task at logon with no UAC + elevated launch/restart ──
+        TextBlock obsAdminStatus;
+        Button obsAdminRestart;
+        CheckBox obsAdminToggle;
+        bool obsAdminBusy;
+
+        void BuildObsAdminRow()
+        {
+            var desc = new StackPanel();
+            desc.Children.Add(new TextBlock
+            {
+                Style = S("SubText"), FontSize = 12.5,
+                Text = L.T("Gives OBS GPU priority so games stop stealing frames, and helps hotkeys work in games. " +
+                           "Starts OBS at Windows logon without UAC prompts",
+                           "Даёт OBS приоритет на видеокарте, чтобы игры не отнимали кадры, и помогает хоткеям работать в играх. " +
+                           "Запускает OBS при входе в Windows без окна UAC"),
+            });
+            obsAdminStatus = new TextBlock { Style = S("SubText"), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 0) };
+            desc.Children.Add(obsAdminStatus);
+            obsAdminRestart = Btn("\uE72C", L.T("Restart OBS now", "Перезапустить OBS сейчас"), "BtnGhost");
+            obsAdminRestart.HorizontalAlignment = HorizontalAlignment.Left;
+            obsAdminRestart.Margin = new Thickness(0, 8, 0, 0);
+            obsAdminRestart.ToolTip = L.T("OBS closes and starts again as administrator; the replay buffer starts over",
+                                          "OBS закроется и запустится снова от имени администратора; буфер повтора начнётся заново");
+            ConfirmClick(obsAdminRestart, L.T("The replay buffer starts over — press again", "Буфер повтора начнётся заново — нажми ещё раз"), () =>
+            {
+                if (app == null) return;
+                app.Guard.RequestRestartObs();
+                obsAdminStatus.Text = L.T("Restarting OBS…", "Перезапускаю OBS…");
+                obsAdminRestart.Visibility = Visibility.Collapsed;
+            });
+            desc.Children.Add(obsAdminRestart);
+            obsAdminToggle = new CheckBox { Style = S("Toggle"), IsChecked = cfg.ObsAdmin };
+            RoutedEventHandler onToggle = (s, e) =>
+            {
+                if (obsAdminBusy) return;
+                bool on = obsAdminToggle.IsChecked == true;
+                if (app == null) { cfg.ObsAdmin = on; Save(); UpdateObsAdminStatus(null); return; }
+                obsAdminBusy = true;
+                obsAdminToggle.IsEnabled = false;
+                obsAdminStatus.Text = on ? L.T("Setting up administrator launch…", "Настраиваю запуск от администратора…")
+                                         : L.T("Removing administrator launch…", "Убираю запуск от администратора…");
+                obsAdminStatus.Visibility = Visibility.Visible;
+                obsAdminStatus.Foreground = Wpf.Res<Brush>("Sub");
+                obsAdminRestart.Visibility = Visibility.Collapsed;
+                string exe = app.Guard.ObsExe();
+                string args = app.Guard.ObsArgs();
+                System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    string err;
+                    bool ok = ObsAdmin.TrySet(on, exe, args, out err);
+                    W.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        obsAdminBusy = false;
+                        obsAdminToggle.IsEnabled = true;
+                        if (ok)
+                        {
+                            cfg.ObsAdmin = on;
+                            Save();
+                            UpdateObsAdminStatus(null);
+                        }
+                        else
+                        {
+                            obsAdminBusy = true;
+                            obsAdminToggle.IsChecked = !on;
+                            obsAdminBusy = false;
+                            UpdateObsAdminStatus(err);
+                        }
+                    }));
+                });
+            };
+            obsAdminToggle.Checked += onToggle;
+            obsAdminToggle.Unchecked += onToggle;
+            Add(Row("\uE83D", L.T("Run OBS as administrator", "Запускать OBS от имени администратора"), desc, obsAdminToggle),
+                "admin administrator priority gpu uac frames админ администратор приоритет кадры");
+            UpdateObsAdminStatus(null);
+        }
+
+        void UpdateObsAdminStatus(string err)
+        {
+            if (obsAdminStatus == null) return;
+            string text = null;
+            Color? color = null;
+            bool restart = false;
+            if (!string.IsNullOrEmpty(err))
+            {
+                text = err;
+                color = Wpf.Bad;
+            }
+            else if (cfg.ObsAdmin)
+            {
+                bool? elev = app != null ? ObsAdmin.IsObsElevated() : null;
+                if (elev == true)
+                {
+                    text = L.T("✓ OBS is running as administrator", "✓ OBS уже запущен от имени администратора");
+                    color = Wpf.Ok;
+                }
+                else if (elev == false)
+                {
+                    text = L.T("OBS is currently running without administrator rights — restart it to apply:",
+                               "Сейчас OBS запущен без прав администратора — перезапусти, чтобы применилось:");
+                    color = Wpf.Warn;
+                    restart = app != null && app.Guard.ObsExe() != null;
+                }
+                else
+                {
+                    text = L.T("✓ On — OBS will start as administrator at logon without UAC",
+                               "✓ Включено — OBS будет запускаться от администратора при входе в Windows без UAC");
+                    color = Wpf.Ok;
+                }
+            }
+            obsAdminStatus.Text = text ?? "";
+            obsAdminStatus.Visibility = text != null ? Visibility.Visible : Visibility.Collapsed;
+            obsAdminStatus.Foreground = color != null ? Wpf.Br(color.Value, 255) : Wpf.Res<Brush>("Sub");
+            obsAdminRestart.Visibility = restart ? Visibility.Visible : Visibility.Collapsed;
         }
 
         void UpdateObsExe()

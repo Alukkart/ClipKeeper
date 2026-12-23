@@ -108,6 +108,8 @@ namespace DeviceGuard
 
             if (selftest)   // with WPF: the windows are built too
                 return RunWpf(() => SelfTest.Run(args.Length > 1 ? args[1] : Path.Combine(Dir, "selftest.txt")));
+            if (args.Length > 0 && (args[0] == "--obs-admin" || args[0] == "--obs-restart"))
+                return ObsAdmin.HandleCli(args);
             if (args.Length > 0 && args[0] == "--shot")
                 return SelfTest.Shot(args.Length > 1 ? args[1] : Path.Combine(Dir, "shot.txt"));
             if (args.Length > 0 && args[0] == "--make-icon")
@@ -700,6 +702,7 @@ namespace DeviceGuard
                   "OBS save key: OBS 33 bindings format (" + string.Join(", ", sk33.Select(c => c.ToString())) + ")");
             check(SaveKey.Vk("OBS_KEY_A") == 0x41 && SaveKey.Vk("OBS_KEY_NUM5") == 0x65 && SaveKey.Vk("OBS_KEY_F13") == 0x7C && SaveKey.Vk("nonsense") == null,
                   "OBS save key: key names → Windows keys");
+            ObsAdmin.Test(check);
 
             // global hotkeys: stored as text, a modifier is required
             var hk = Hotkey.Parse("Ctrl+Alt+F9");

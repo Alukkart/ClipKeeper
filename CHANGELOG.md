@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Added
+- Settings → OBS program: "Run OBS as administrator" toggle. Creates a Windows scheduled task so OBS starts as
+  administrator at logon without UAC prompts (giving OBS GPU priority and more reliable hotkeys in games), moves any
+  duplicate Startup shortcut out of the way, and handles restarting an elevated OBS cleanly.
+
 ## [1.3.2] - 2026-12-20
 
 ### Changed

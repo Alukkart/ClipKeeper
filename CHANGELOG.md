@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-23
+
 ### Added
 - Settings → OBS program: "Run OBS as administrator" toggle. Creates a Windows scheduled task so OBS starts as
   administrator at logon without UAC prompts (giving OBS GPU priority and more reliable hotkeys in games), moves any
@@ -171,7 +173,8 @@ The first public release.
 - Statistics by month and game, and a month recap to share as a picture.
 - First-run setup, starting together with OBS, updates from GitHub releases, English and Russian interface.
 
-[Unreleased]: https://github.com/Alukkart/ClipKeeper/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/Alukkart/ClipKeeper/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Alukkart/ClipKeeper/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/Alukkart/ClipKeeper/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/Alukkart/ClipKeeper/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Alukkart/ClipKeeper/compare/v1.2.0...v1.3.0
